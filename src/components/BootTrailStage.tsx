@@ -1,20 +1,14 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { StageEngine } from '../lib/StageEngine';
-import { useBootTrailStore } from '../store/bootTrailStore';
-import type { StageController } from '../lib/types';
+import {useEffect, useRef, HTMLAttributes} from 'react';
+import {StageEngine} from '../lib/StageEngine';
+import {useBootTrailStore} from '../store/bootTrailStore';
+import type {StageController} from '../lib/types';
 
-type Props = {
-    /** Уникальный id stage в сторе (Map key) */
+interface BootTrailStageProps extends HTMLAttributes<HTMLDivElement> {
     id: string;
-    className?: string;
-    style?: CSSProperties;
-};
+}
 
-/**
- * Сам подписывается на стор: click / register; isLocked читает getState().
- * Снаружи достаточно: <BootTrailStage id="stage-1" className="..." />
- */
-export function BootTrailStage({ id, className, style }: Props) {
+
+export function BootTrailStage({id, ...restWrapperProps}: BootTrailStageProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const engineRef = useRef<StageEngine | null>(null);
@@ -57,15 +51,8 @@ export function BootTrailStage({ id, className, style }: Props) {
     }, [id, registerController, unregisterController]);
 
     return (
-        <div
-            ref={containerRef}
-            className={className}
-            style={{ position: 'relative', width: '100%', height: '100%', ...style }}
-        >
-            <canvas
-                ref={canvasRef}
-                style={{ display: 'block', width: '100%', height: '100%' }}
-            />
+        <div ref={containerRef} {...restWrapperProps}>
+            <canvas ref={canvasRef}/>
         </div>
     );
 }
