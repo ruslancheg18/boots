@@ -3,7 +3,7 @@ import {StageEngine} from '../lib/StageEngine';
 import {useBootTrailStore} from '../store/bootTrailStore';
 import type {StageController} from '../lib/types';
 
-/** Минимальный размер контейнера (ширина и высота), при котором stage живёт */
+/** Минимальный размер контейнера (ширина и высота) для активности stage */
 const MIN_STAGE_SIZE = 200;
 
 interface BootTrailStageProps extends HTMLAttributes<HTMLDivElement> {
@@ -27,47 +27,29 @@ export function BootTrailStage({id, ...restWrapperProps}: BootTrailStageProps) {
         const canvas = canvasRef.current;
         if (!container || !canvas) return;
 
-        const mountEngine = () => {
-            if (engineRef.current) return;
-            // После глобального lock / unmount сессии не поднимаем stage заново
-            if (useBootTrailStore.getState().isLocked || !useBootTrailStore.getState().isMounted) {
-                return;
-            }
+        const engine = new StageEngine({
+            canvas,
+            container,
+            isLocked: () => useBootTrailStore.getState().isLocked,
+            onObjectClick: () => onClickRef.current(),
+        });
+        engineRef.current = engine;
 
-            const engine = new StageEngine({
-                canvas,
-                container,
-                isLocked: () => useBootTrailStore.getState().isLocked,
-                onObjectClick: () => onClickRef.current(),
-            });
-            engineRef.current = engine;
-
-            const controller: StageController = {
-                startPath: () => engine.startPath(),
-                isAnimating: () => engine.isAnimating(),
-                hasStars: () => engine.hasStars(),
-                lock: () => engine.lock(),
-                destroy: () => engine.destroy(),
-            };
-
-            registerController(id, controller);
+        const controller: StageController = {
+            startPath: () => engine.startPath(),
+            isAnimating: () => engine.isAnimating(),
+            hasStars: () => engine.hasStars(),
+            isActive: () => engine.isActive(),
+            lock: () => engine.lock(),
+            destroy: () => engine.destroy(),
         };
 
-        const unmountEngine = () => {
-            if (!engineRef.current) return;
-            engineRef.current.destroy();
-            engineRef.current = null;
-            unregisterController(id);
-        };
+        registerController(id, controller);
 
         const syncBySize = () => {
             const {width, height} = container.getBoundingClientRect();
             const largeEnough = width >= MIN_STAGE_SIZE && height >= MIN_STAGE_SIZE;
-            if (largeEnough) {
-                mountEngine();
-            } else {
-                unmountEngine();
-            }
+            engine.setActive(largeEnough);
         };
 
         const ro = new ResizeObserver(() => {
@@ -78,7 +60,9 @@ export function BootTrailStage({id, ...restWrapperProps}: BootTrailStageProps) {
 
         return () => {
             ro.disconnect();
-            unmountEngine();
+            engine.destroy();
+            engineRef.current = null;
+            unregisterController(id);
         };
     }, [id, registerController, unregisterController]);
 

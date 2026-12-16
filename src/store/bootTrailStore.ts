@@ -25,6 +25,28 @@ let timerId: number | null = null;
 let autoStarted = false;
 let unmountIntervalId: number | null = null;
 
+function clearTimer() {
+    if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+    }
+}
+
+function clearUnmountInterval() {
+    if (unmountIntervalId !== null) {
+        window.clearInterval(unmountIntervalId);
+        unmountIntervalId = null;
+    }
+}
+
+function listControllers(): StageController[] {
+    return [...controllers.values()];
+}
+
+function pickRandom(list: StageController[]): StageController {
+    return list[Math.floor(Math.random() * list.length)];
+}
+
 function scheduleNext(get: () => BootTrailStore) {
     if (get().isLocked) return;
     clearTimer();
@@ -34,8 +56,8 @@ function scheduleNext(get: () => BootTrailStore) {
         const list = listControllers();
         if (!list.length) return;
 
-        // Only free stages — otherwise startPath interrupts current trail
-        const free = list.filter((c) => !c.isAnimating());
+        // Свободные и достаточно большие stage
+        const free = list.filter((c) => !c.isAnimating() && c.isActive());
         if (free.length > 0) {
             pickRandom(free).startPath();
         }
@@ -61,7 +83,10 @@ export const useBootTrailStore = create<BootTrailStore>((set, get) => ({
 
         if (!autoStarted && !get().isLocked && controllers.size > 0) {
             autoStarted = true;
-            pickRandom(listControllers()).startPath();
+            const ready = listControllers().filter((c) => c.isActive());
+            if (ready.length > 0) {
+                pickRandom(ready).startPath();
+            }
             scheduleNext(get);
         }
     },
@@ -78,7 +103,7 @@ export const useBootTrailStore = create<BootTrailStore>((set, get) => ({
         set({clicks: next});
 
         if (next >= maxClicks) {
-            alert('C новым годом!');
+            alert('С Новым Годом!');
             set({isLocked: true});
             clearTimer();
             for (const c of controllers.values()) {
@@ -120,25 +145,3 @@ export const useBootTrailStore = create<BootTrailStore>((set, get) => ({
         });
     },
 }));
-
-function clearTimer() {
-    if (timerId !== null) {
-        window.clearTimeout(timerId);
-        timerId = null;
-    }
-}
-
-function clearUnmountInterval() {
-    if (unmountIntervalId !== null) {
-        window.clearInterval(unmountIntervalId);
-        unmountIntervalId = null;
-    }
-}
-
-function listControllers(): StageController[] {
-    return [...controllers.values()];
-}
-
-function pickRandom(list: StageController[]): StageController {
-    return list[Math.floor(Math.random() * list.length)];
-}
