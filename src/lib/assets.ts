@@ -29,4 +29,4 @@ export const BOOT_SCALE = 1;
 export const STAR_SIZE = 14;
 export const STAR_COLOR = '#FFAD2A';
 export const OBJECT_SIZE = 50;
-export const MAX_CLICKS = 5;
+export const MAX_CLICKS = 30;
