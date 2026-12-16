@@ -1,0 +1,86 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.stage {
+  position: absolute;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.stage-1 {
+  top: 8%;
+  left: 6%;
+  width: 38%;
+  height: 42%;
+}
+
+.stage-2 {
+  top: 12%;
+  right: 7%;
+  width: 42%;
+  height: 36%;
+}
+
+.stage-3 {
+  bottom: 10%;
+  left: 22%;
+  width: 56%;
+  height: 38%;
+}
+
+.hint {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.5;
+  max-width: 90vw;
+  z-index: 10;
+}
+
+.hint strong {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.side-panel {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  z-index: 11;
+  backdrop-filter: blur(8px);
+}
+
+.side-panel .done {
+  margin-top: 6px;
+  color: #ffad2a;
+  font-weight: 600;
+}
