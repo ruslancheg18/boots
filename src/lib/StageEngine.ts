@@ -43,6 +43,8 @@ export class StageEngine {
     private rafId = 0;
     private lastTime = 0;
     private destroyed = false;
+    /** false, если контейнер меньше порога — тропы обрываются, новые не стартуют */
+    private sizeOk = true;
     private onResize: () => void;
     private onMouseMove: (e: MouseEvent) => void;
     private onClick: (e: MouseEvent) => void;
@@ -77,7 +79,7 @@ export class StageEngine {
 
     // ---------- public API ----------
     startPath(): void {
-        if (this.destroyed || this.isLocked()) return;
+        if (this.destroyed || this.isLocked() || !this.sizeOk) return;
         this.pathPoints = this.generateWrappingPath();
         this.footprints = this.createFootprints(this.pathPoints);
         this.animTime = 0;
@@ -91,6 +93,35 @@ export class StageEngine {
 
     hasStars(): boolean {
         return this.stars.length > 0;
+    }
+
+    /** Можно ли принимать новые тропы (размер контейнера достаточен) */
+    isActive(): boolean {
+        return this.sizeOk && !this.destroyed;
+    }
+
+    /**
+     * Вкл/выкл по размеру контейнера.
+     * При false — резко обрывает тропу, клики/hover отключены, новые path не стартуют.
+     */
+    setActive(active: boolean): void {
+        if (this.destroyed) return;
+        if (this.sizeOk === active) return;
+        this.sizeOk = active;
+        if (!active) {
+            this.abortPath();
+            this.isHovering = false;
+            this.canvas.style.cursor = 'default';
+        }
+    }
+
+    /** Резко сбросить текущую тропу (без destroy) */
+    abortPath(): void {
+        this.animating = false;
+        this.animTime = 0;
+        this.pathPoints = [];
+        this.footprints = [];
+        // звёзды оставляем доигрывать — короткие и не зависят от размера path
     }
 
     lock(): void {
@@ -135,7 +166,7 @@ export class StageEngine {
     }
 
     private handleMouseMove(e: MouseEvent): void {
-        if (this.destroyed || this.isLocked()) {
+        if (this.destroyed || this.isLocked() || !this.sizeOk) {
             this.isHovering = false;
             this.canvas.style.cursor = 'default';
             return;
@@ -148,7 +179,7 @@ export class StageEngine {
     }
 
     private handleClick(e: MouseEvent): void {
-        if (this.destroyed || this.isLocked()) return;
+        if (this.destroyed || this.isLocked() || !this.sizeOk) return;
         const rect = this.canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
@@ -399,8 +430,6 @@ export class StageEngine {
         const { ctx, W, H } = this;
         ctx.clearRect(0, 0, W, H);
 
-        // path stroke transparent (debug off)
-        // footprints
         if (this.bootReady) {
             for (const fp of this.footprints) {
                 if (fp.state === 'waiting' || fp.state === 'dead' || fp.life <= 0) continue;
@@ -416,7 +445,6 @@ export class StageEngine {
             }
         }
 
-        // stars
         for (const s of this.stars) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, s.life);
@@ -441,8 +469,6 @@ export class StageEngine {
             ctx.restore();
         }
 
-        // interactive hit area invisible
-        // optional pulse ring when pulse > 0
         if (this.object.pulse > 0) {
             ctx.save();
             ctx.globalAlpha = this.object.pulse * 0.35;
