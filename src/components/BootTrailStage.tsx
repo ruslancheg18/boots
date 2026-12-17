@@ -15,12 +15,8 @@ export function BootTrailStage({id, ...restWrapperProps}: BootTrailStageProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const engineRef = useRef<StageEngine | null>(null);
 
-    const handleObjectClick = useBootTrailStore((s) => s.handleObjectClick);
     const registerController = useBootTrailStore((s) => s.registerController);
     const unregisterController = useBootTrailStore((s) => s.unregisterController);
-
-    const onClickRef = useRef(handleObjectClick);
-    onClickRef.current = handleObjectClick;
 
     useEffect(() => {
         const container = containerRef.current;
@@ -31,7 +27,10 @@ export function BootTrailStage({id, ...restWrapperProps}: BootTrailStageProps) {
             canvas,
             container,
             isLocked: () => useBootTrailStore.getState().isLocked,
-            onObjectClick: () => onClickRef.current(),
+            // Актуальный action из стора — без ref во время render
+            onObjectClick: () => {
+                useBootTrailStore.getState().handleObjectClick();
+            },
         });
         engineRef.current = engine;
 
